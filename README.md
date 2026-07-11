@@ -6,7 +6,7 @@ think of it as a digital piggy bank with a time lock - you can put money in, but
 
 ## features
 
-- deposit eth anytime
+- owner can deposit eth anytime
 - funds locked until a specific timestamp
 - only owner can withdraw after unlock time
 - owner can extend lock time (but never shorten it)
@@ -134,7 +134,7 @@ await vault.extendLock(newUnlockTime);
 ## contract functions
 
 ### deposit()
-- accepts eth deposits from anyone
+- only owner can deposit
 - emits `Deposit` event
 
 ### withdraw()
