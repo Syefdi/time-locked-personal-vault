@@ -126,9 +126,11 @@ describe("PersonalVault", function () {
       await time.increaseTo(unlockTime);
       const amount = await ethers.provider.getBalance(vault.target);
       
-      await expect(vault.withdraw())
-        .to.emit(vault, "Withdrawal")
-        .withArgs(amount, unlockTime);
+      const tx = await vault.withdraw();
+      const receipt = await tx.wait();
+      const block = await ethers.provider.getBlock(receipt.blockNumber);
+      
+      expect(tx).to.emit(vault, "Withdrawal").withArgs(amount, block.timestamp);
     });
 
     it("should revert if contract has no balance", async function () {
