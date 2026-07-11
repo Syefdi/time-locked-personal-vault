@@ -12,6 +12,8 @@ contract PersonalVault {
     error FundsLocked();
     error NotOwner();
     error InvalidUnlockTime();
+    error NoFundsToWithdraw();
+    error UnlockTimeMustBeInFuture();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
@@ -19,13 +21,13 @@ contract PersonalVault {
     }
 
     constructor(uint256 _unlockTime) payable {
-        require(_unlockTime > block.timestamp, "Unlock time must be in the future");
+        if (_unlockTime <= block.timestamp) revert UnlockTimeMustBeInFuture();
         owner = msg.sender;
         unlockTime = _unlockTime;
     }
 
-    // accept eth deposits from anyone
-    function deposit() external payable {
+    // owner deposits eth into the vault
+    function deposit() external payable onlyOwner {
         emit Deposit(msg.sender, msg.value);
     }
 
@@ -34,7 +36,7 @@ contract PersonalVault {
         // checks
         if (block.timestamp < unlockTime) revert FundsLocked();
         uint256 amount = address(this).balance;
-        require(amount > 0, "No funds to withdraw");
+        if (amount == 0) revert NoFundsToWithdraw();
 
         // effects (none needed here)
 
@@ -52,8 +54,8 @@ contract PersonalVault {
         emit LockExtended(newTime);
     }
 
-    // allow contract to receive eth directly
-    receive() external payable {
+    // allow contract to receive eth directly (only from owner)
+    receive() external payable onlyOwner {
         emit Deposit(msg.sender, msg.value);
     }
 }

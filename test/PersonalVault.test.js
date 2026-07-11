@@ -33,7 +33,10 @@ describe("PersonalVault", function () {
       
       await expect(
         PersonalVault.deploy(pastTime)
-      ).to.be.revertedWith("Unlock time must be in the future");
+      ).to.be.revertedWithCustomError(
+        await ethers.getContractFactory("PersonalVault"),
+        "UnlockTimeMustBeInFuture"
+      );
     });
   });
 
@@ -48,6 +51,14 @@ describe("PersonalVault", function () {
       expect(await ethers.provider.getBalance(vault.target)).to.equal(depositAmount);
     });
 
+    it("should revert if non-owner tries to deposit", async function () {
+      const depositAmount = ethers.parseEther("1.0");
+      
+      await expect(
+        vault.connect(addr1).deposit({ value: depositAmount })
+      ).to.be.revertedWithCustomError(vault, "NotOwner");
+    });
+
     it("should accept deposits via receive function", async function () {
       const depositAmount = ethers.parseEther("0.5");
       
@@ -55,6 +66,14 @@ describe("PersonalVault", function () {
         owner.sendTransaction({ to: vault.target, value: depositAmount })
       ).to.emit(vault, "Deposit")
         .withArgs(owner.address, depositAmount);
+    });
+
+    it("should revert if non-owner sends eth directly", async function () {
+      const depositAmount = ethers.parseEther("0.5");
+      
+      await expect(
+        addr1.sendTransaction({ to: vault.target, value: depositAmount })
+      ).to.be.revertedWithCustomError(vault, "NotOwner");
     });
 
     it("should accept multiple deposits", async function () {
@@ -116,7 +135,10 @@ describe("PersonalVault", function () {
       await time.increaseTo(unlockTime);
       await vault.withdraw();
       
-      await expect(vault.withdraw()).to.be.revertedWith("No funds to withdraw");
+      await expect(vault.withdraw()).to.be.revertedWithCustomError(
+        vault,
+        "NoFundsToWithdraw"
+      );
     });
 
     it("should transfer entire balance", async function () {
